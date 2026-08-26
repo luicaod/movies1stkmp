@@ -23,19 +23,19 @@ class MoviesRepository(
             val upcomingMovies = upcomingMoviesDeferred.await()
 
             listOf(MovieSection(
-                section = MovieSection.SectionType.POPULAR,
+                sectionType = MovieSection.SectionType.POPULAR,
                 movies = popularMovies.results.map {
                     it.toModel()
                 }
             ),
                 MovieSection(
-                    section = MovieSection.SectionType.TOP_RATED,
+                    sectionType = MovieSection.SectionType.TOP_RATED,
                     movies = topRatedMovies.results.map {
                         it.toModel()
                     }
                 ),
                 MovieSection(
-                    section = MovieSection.SectionType.UPCOMING,
+                    sectionType = MovieSection.SectionType.UPCOMING,
                     movies = upcomingMovies.results.map {
                         it.toModel()
                     }

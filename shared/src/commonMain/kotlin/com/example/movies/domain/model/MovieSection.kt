@@ -1,7 +1,7 @@
 package com.example.movies.domain.model
 
 data class MovieSection(
-    val section: SectionType,
+    val sectionType: SectionType,
     val movies: List<Movie>
 ) {
     enum class SectionType {

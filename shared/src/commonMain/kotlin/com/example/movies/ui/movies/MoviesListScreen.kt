@@ -1,85 +1,89 @@
 package com.example.movies.ui.movies
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.movies.data.network.IMAGE_SMALL_BASE_URL
-import com.example.movies.data.network.KtorClient
-import com.example.movies.domain.model.Movie
-import com.example.movies.domain.model.movie1
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.movies.data.repository.MoviesRepository
+import com.example.movies.domain.model.MovieSection
 import com.example.movies.ui.components.MoviesSection
 
 @Composable
-fun MoviesListRoute() {
-    var popularMovies by remember {
-        mutableStateOf(emptyList<Movie>())
+fun MoviesListRoute(
+    viewModel: MoviesListViewModel = viewModel {
+        MoviesListViewModel(
+            moviesRepository = MoviesRepository()
+        )
     }
-
-    LaunchedEffect(Unit) {
-        val response = KtorClient.getMovies("popular")
-        popularMovies = response.results.map { movieResponse ->
-            Movie(
-                id = movieResponse.id,
-                title = movieResponse.title,
-                overview = movieResponse.title,
-                posterUrl = "$IMAGE_SMALL_BASE_URL${movieResponse.posterPath}",
-            )
-        }
-    }
+) {
+    val moviesListState by viewModel.moviesListState.collectAsStateWithLifecycle()
 
     MoviesListScreen(
-        popularMovies = popularMovies
+        moviesListState = moviesListState
     )
 }
 
 @Composable
 fun MoviesListScreen(
-    popularMovies: List<Movie>,
+    moviesListState: MoviesListViewModel.MoviesListState,
 ) {
     Scaffold { paddingValues ->
-        LazyColumn(
+        Box(
             modifier = Modifier
-                .padding(paddingValues),
-            contentPadding = PaddingValues(vertical = 16.dp)
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
-            item {
-                MoviesSection(
-                    title = "Filmes Populares",
-                    movies = popularMovies,
-                    modifier = Modifier
-                        .padding(bottom = 32.dp)
-                )
-            }
+            when (moviesListState) {
+                MoviesListViewModel.MoviesListState.Loading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                    )
+                }
 
-            item {
-                MoviesSection(
-                    title = "Filmes com Melhores Notas",
-                    movies = List(10) {
-                        movie1
-                    },
-                    modifier = Modifier
-                        .padding(bottom = 32.dp)
-                )
-            }
+                is MoviesListViewModel.MoviesListState.Success -> {
+                    LazyColumn(
+                        modifier = Modifier,
+                        contentPadding = PaddingValues(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(32.dp)
+                    ) {
+                        items(moviesListState.movieSection) { movieSection ->
+                            val title = when (movieSection.sectionType) {
+                                MovieSection.SectionType.POPULAR -> "Filmes Populares"
+                                MovieSection.SectionType.TOP_RATED -> "Melhores Notas"
+                                MovieSection.SectionType.UPCOMING -> "Lançamentos"
+                            }
+                            MoviesSection(
+                                title = title,
+                                movies = movieSection.movies
+                            )
+                        }
+                    }
+                }
 
-            item {
-                MoviesSection(
-                    title = "Próximos Filmes",
-                    movies = List(10) {
-                        movie1
-                    },
-                    modifier = Modifier
-                        .padding(bottom = 32.dp)
-                )
+                is MoviesListViewModel.MoviesListState.Error -> {
+                    Text(
+                        text = moviesListState.message,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(16.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
